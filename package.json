@@ -1,0 +1,56 @@
+{
+  "name": "expo-store-release-pipeline",
+  "version": "1.4.0",
+  "description": "Release pipeline for an Expo app: EAS build and submit profiles, GitHub Actions for checks, previews and tagged releases, OTA hotfixes, and a release doctor that catches store rejections before upload.",
+  "author": "Adil Hussain",
+  "license": "MIT",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "ios": "expo start --ios",
+    "android": "expo start --android",
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit",
+    "lint": "expo lint",
+    "test": "jest",
+    "doctor": "tsx tools/release-doctor/cli.ts",
+    "version:bump": "tsx tools/release/bump.ts",
+    "release-notes": "tsx tools/release/notes.ts",
+    "check": "npm run typecheck && npm run lint && npm test && npm run doctor",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "expo": "~58.1.1",
+    "expo-application": "~58.1.2",
+    "expo-build-properties": "~58.0.12",
+    "expo-constants": "~58.0.16",
+    "expo-status-bar": "~58.0.5",
+    "expo-updates": "~58.0.23",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-web": "~0.21.4"
+  },
+  "devDependencies": {
+    "@testing-library/react-native": "^14.1.1",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "~19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "^58.0.4",
+    "jest": "^30.5.2",
+    "jest-expo": "^58.0.16",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3"
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "testMatch": [
+      "<rootDir>/src/**/*.test.ts?(x)",
+      "<rootDir>/tools/**/*.test.ts"
+    ]
+  }
+}

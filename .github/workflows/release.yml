@@ -1,0 +1,65 @@
+name: Release
+
+# Push a tag like v1.4.0 (npm run version:bump does the rest) to build both
+# stores' binaries and submit them: iOS to TestFlight, Android to Play's
+# internal track as a draft. Promotion to production stays a human decision.
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform
+        type: choice
+        options: [all, ios, android]
+        default: all
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Release doctor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tag matches package.json
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version $version"
+            exit 1
+          fi
+      - run: npm test -- --ci
+      - run: npm run doctor -- --github
+
+  build-and-submit:
+    name: Build and submit
+    needs: gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - name: Build on EAS and submit when each build finishes
+        env:
+          PLATFORM: ${{ inputs.platform || 'all' }}
+        run: eas build --platform "$PLATFORM" --profile production --auto-submit --non-interactive --no-wait

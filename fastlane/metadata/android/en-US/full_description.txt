@@ -1,0 +1,1 @@
+Shipshape is the sample app for this release pipeline. It shows which build you are running, which update channel it listens to, and whether a newer over-the-air update is waiting.

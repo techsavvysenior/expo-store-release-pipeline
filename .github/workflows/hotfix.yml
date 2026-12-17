@@ -1,0 +1,42 @@
+name: Hotfix (OTA)
+
+# JavaScript-only fixes for builds already in users' hands. EAS Update only
+# delivers to binaries with the same runtime version (fingerprint policy), so a
+# change that touches native code is refused here and needs a store release.
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: What this update fixes (shown in the EAS dashboard)
+        required: true
+      rollout:
+        description: Percent of users to receive it first
+        type: choice
+        options: ['10', '50', '100']
+        default: '10'
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - run: npm test -- --ci
+      - name: Publish to the production channel
+        # Inputs go through env, never straight into the script, so a crafted message cannot run commands.
+        env:
+          MESSAGE: ${{ inputs.message }}
+          ROLLOUT: ${{ inputs.rollout }}
+        run: |
+          eas update --channel production --environment production \
+            --message "$MESSAGE" --rollout-percentage="$ROLLOUT" --non-interactive
